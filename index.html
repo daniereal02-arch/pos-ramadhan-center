@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>POS Ramadhan Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+
+  <div id="toast" class="hidden fixed top-4 right-4 z-[100] shadow-lg max-w-xs rounded-xl px-4 py-3 text-xs font-bold"></div>
+
+  <!-- MODAL LOGIN PIN STAF -->
+  <div id="pinOverlay" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[90] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-xs p-6 shadow-2xl space-y-4 text-center">
+      <div>
+        <h2 class="text-lg font-extrabold text-teal-800">RAMADHAN CENTER</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Masukkan PIN Owner / Kasir 
+          menu ini hanya untuk kasir dan owner. jiaka anda pelanggan silahkan gunakan menu pelanggan di halaman utama,
+        </p>
+      </div>
+      <form onsubmit="submitPin(event)" class="space-y-3">
+        <input type="password" id="pinInput" inputmode="numeric" required placeholder="••••••" class="w-full text-center tracking-[0.4em] text-xl font-extrabold border-2 border-slate-200 focus:border-teal-600 outline-none rounded-2xl px-4 py-3" />
+        <p id="pinError" class="hidden text-xs font-semibold text-rose-600">PIN salah. Silakan coba lagi.</p>
+        <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm py-3 rounded-2xl">Masuk ke Kasir</button>
+        <button type="button" onclick="hide('pinOverlay')" class="w-full text-xs text-slate-500 font-semibold py-1.5">Batal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODE PELANGGAN (PUBLIK) -->
+  <div id="customerApp" class="min-h-screen pb-20">
+    <header class="bg-teal-700 text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 id="custStoreName" class="text-base font-extrabold truncate">RAMADHAN CENTER</h1>
+          <p id="custStoreAlamat" class="text-[11px] text-teal-100 truncate">Kotalon, Batah Timur, Kwanyar, Bangkalan</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="cekPoinMember()" class="bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">⭐ Poin</button>
+          <button onclick="openCustCart()" class="bg-white text-teal-800 text-xs font-extrabold px-3 py-2 rounded-xl shadow-sm">🛒 <span id="custCartBadge" class="ml-1 bg-amber-500 text-white px-1.5 py-0.5 rounded-full text-[10px]">0</span></button>
+          <button onclick="show('pinOverlay')" class="bg-teal-900 hover:bg-teal-950 text-white text-xs font-bold px-3 py-2 rounded-xl">Login</button>
+        </div>
+      </div>
+      <div class="max-w-6xl mx-auto px-4 pb-3 flex gap-2">
+        <input type="text" id="custSearch" oninput="renderCustCatalog()" placeholder="Cari produk..." class="flex-1 text-xs text-slate-800 bg-white rounded-xl px-3 py-2 outline-none" />
+      </div>
+    </header>
+    <main class="max-w-6xl mx-auto px-4 py-4">
+      <div id="custCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+    </main>
+  </div>
+
+  <!-- MODAL KERANJANG PELANGGAN (COD) -->
+  <div id="custCartModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b flex justify-between items-center bg-slate-50">
+        <h3 class="font-extrabold text-sm">Keranjang Belanja (COD)</h3>
+        <button onclick="hide('custCartModal')" class="text-slate-400 text-lg">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3 text-xs flex-1">
+        <div id="custCartItems" class="divide-y"></div>
+        <input type="text" id="custNama" placeholder="Nama lengkap *" class="w-full border rounded-xl px-3 py-2" />
+        <input type="tel" id="custWa" placeholder="No. WhatsApp (08xx) *" class="w-full border rounded-xl px-3 py-2" />
+        <textarea id="custAlamat" rows="2" placeholder="Alamat pengantaran *" class="w-full border rounded-xl px-3 py-2"></textarea>
+        <select id="custZona" onchange="renderCustCart()" class="w-full border rounded-xl px-3 py-2 bg-white font-semibold">
+          <option value="dekat">Area Dekat (Gratis Ongkir)</option>
+          <option value="jauh">Area Jauh (+Ongkir)</option>
+        </select>
+        <div class="bg-slate-50 border rounded-xl p-3 flex justify-between text-sm font-extrabold text-teal-800">
+          <span>Total Bayar</span><span id="custGrandTotal">Rp 0</span>
+        </div>
+      </div>
+      <div class="p-4 border-t">
+        <button onclick="submitCodOrder()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm py-3 rounded-2xl">Pesan COD Sekarang</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KALKULATOR HARGA JUAL -->
+  <div id="kalkulatorModal" class="hidden fixed inset-0 bg-slate-900/60 z-[95] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-3 text-xs">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-sm text-indigo-700">🧮 Kalkulator Harga Jual</h3>
+        <button onclick="hide('kalkulatorModal')" class="text-slate-400 font-bold text-base">✕</button>
+      </div>
+      <input type="number" id="kalModal" oninput="hitungKalkulator()" placeholder="Harga Modal (Rp)" class="w-full border rounded-xl px-3 py-2 font-bold" />
+      <input type="number" id="kalMargin" oninput="hitungKalkulator()" placeholder="Untung / Margin (%)" value="20" class="w-full border rounded-xl px-3 py-2 font-bold" />
+      <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-center">
+        <p class="text-[10px] font-semibold text-indigo-600">Saran Harga Jual</p>
+        <p id="kalHasil" class="text-lg font-extrabold text-indigo-800">Rp 0</p>
+      </div>
+      <button onclick="hide('kalkulatorModal')" class="w-full bg-indigo-600 text-white font-bold py-2 rounded-xl">Tutup</button>
+    </div>
+  </div>
+
+  <!-- MODE STAF (OWNER & KASIR) -->
+  <div id="staffApp" class="hidden min-h-screen flex">
+    <aside class="flex flex-col w-56 bg-white border-r shrink-0 sticky top-0 h-screen">
+      <div class="p-4 border-b">
+        <h1 class="font-extrabold text-sm text-teal-800 truncate">RAMADHAN CENTER</h1>
+        <p class="text-[10px] text-slate-500 mt-0.5"><span id="roleBadge" class="font-bold text-teal-700 uppercase">Owner</span> • <span class="text-emerald-600">● Online</span></p>
+      </div>
+      <nav class="flex-1 p-2.5 space-y-1 text-xs overflow-y-auto">
+        <button onclick="showView('kasir')" data-nav="kasir" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold bg-teal-50 text-teal-800"><span>🛒</span><span>Kasir</span></button>
+        <button onclick="showView('cod')" data-nav="cod" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>🛵</span><span>Pesanan COD</span></button>
+        <button onclick="showView('produk')" data-nav="produk" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>📦</span><span>Produk</span></button>
+        <button onclick="showView('supplier')" data-nav="supplier" class="owner-only nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>🚚</span><span>Supplier</span></button>
+        <button onclick="showView('pelanggan')" data-nav="pelanggan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>⭐</span><span>Member</span></button>
+        <button onclick="showView('hutang')" data-nav="hutang" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>📝</span><span>Hutang</span></button>
+        <button onclick="showView('riwayat')" data-nav="riwayat" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>🧾</span><span>Riwayat & Saldo</span></button>
+        <button onclick="showView('pengaturan')" data-nav="pengaturan" class="owner-only nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600"><span>⚙️</span><span>Pengaturan</span></button>
+      </nav>
+      <div class="p-2.5 border-t space-y-1.5 text-xs">
+        <div class="bg-slate-50 rounded-xl p-2 text-center">
+          <p id="liveJam" class="font-extrabold text-sm text-teal-800">00:00:00</p>
+          <p id="liveTgl" class="text-[10px] text-slate-500">-</p>
+        </div>
+        <button onclick="logout()" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold py-2 rounded-xl">🔒 Kunci / Keluar</button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-5 max-w-[1400px] w-full mx-auto space-y-4 overflow-y-auto">
+      <!-- VIEW KASIR -->
+      <div id="viewKasir" class="space-y-4">
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white border rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">Omzet Hari Ini</p><p id="topOmzet" class="text-lg font-extrabold text-teal-700">Rp 0</p></div>
+          <div class="bg-white border rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-slate-500">Transaksi Hari Ini</p><p id="topTrx" class="text-lg font-extrabold text-slate-800">0</p></div>
+          <div class="owner-only bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 shadow-sm"><p class="text-[11px] font-semibold text-emerald-700">Untung / Fee Hari Ini</p><p id="topFee" class="text-lg font-extrabold text-emerald-800">Rp 0</p></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          <div class="lg:col-span-2 space-y-3">
+            <!-- FORM LAYANAN KONTER -->
+            <form onsubmit="tambahLayanan(event)" class="bg-white border rounded-2xl p-3.5 shadow-sm space-y-2 text-xs">
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setModeLayanan('Pulsa')" class="svc-btn bg-teal-700 text-white px-3 py-1.5 rounded-xl font-bold">Pulsa</button>
+                <button type="button" onclick="setModeLayanan('Paket Data')" class="svc-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl font-bold">Paket Data</button>
+                <button type="button" onclick="setModeLayanan('Tarik Tunai')" class="svc-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl font-bold">Tarik Tunai</button>
+                <button type="button" onclick="setModeLayanan('Transfer')" class="svc-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl font-bold">Transfer</button>
+                <button type="button" onclick="setModeLayanan('Manual')" class="svc-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl font-bold">Manual</button>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <input type="text" id="svcKet" required placeholder="Keterangan (mis: Telkomsel 20k)" class="col-span-2 border rounded-xl px-3 py-2" />
+                <input type="number" id="svcModal" required placeholder="Modal (Rp)" class="border rounded-xl px-3 py-2" />
+                <input type="number" id="svcJual" required placeholder="Harga Jual (Rp)" class="border rounded-xl px-3 py-2" />
+              </div>
+              <div class="flex justify-end">
+                <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-4 py-2 rounded-xl">+ Tambah ke Keranjang</button>
+              </div>
+            </form>
+            <div id="kasirCatalog" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-4 shadow-sm space-y-3">
+            <div class="flex justify-between items-center border-b pb-2">
+              <h2 class="font-extrabold text-sm">Keranjang Kasir</h2>
+              <button onclick="staffCart=[]; renderStaffCart();" class="text-xs text-rose-600 font-bold">Kosongkan</button>
+            </div>
+            <div id="staffCartItems" class="divide-y text-xs max-h-60 overflow-y-auto"></div>
+            <input type="number" id="staffDiskon" value="0" min="0" oninput="renderStaffCart()" placeholder="Diskon (Rp)" class="w-full border rounded-xl px-3 py-2 text-xs font-bold" />
+            <select id="staffAkun" class="w-full border rounded-xl px-3 py-2 text-xs bg-white font-semibold">
+              <option value="Cash">Cash</option>
+              <option value="QRIS">QRIS</option>
+              <option value="BRI">BRI</option>
+              <option value="BSI">BSI</option>
+              <option value="Nobu">Nobu</option>
+              <option value="DANA">DANA</option>
+            </select>
+            <div class="bg-slate-50 border rounded-xl p-3 flex justify-between font-extrabold text-sm text-teal-800">
+              <span>TOTAL</span><span id="staffTotal">Rp 0</span>
+            </div>
+            <button onclick="submitKasir()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm py-3 rounded-2xl">Bayar & Simpan</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW PESANAN COD (KASIR & OWNER BISA ACC) -->
+      <div id="viewCod" class="hidden space-y-4">
+        <h2 class="text-lg font-extrabold">Pesanan COD (ACC oleh Kasir / Owner)</h2>
+        <div id="codList" class="space-y-3"></div>
+      </div>
+
+      <!-- VIEW PRODUK (TEMPLATE EXCEL, IMPORT, EXPORT, KALKULATOR, FILTER) -->
+      <div id="viewProduk" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs font-extrabold">
+            <span id="badgeTotalProduk" class="bg-white border px-3 py-1.5 rounded-xl shadow-sm">Total: 0</span>
+            <span id="badgeMenipis" class="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1.5 rounded-xl">Menipis: 0</span>
+            <span id="badgeHabis" class="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-1.5 rounded-xl">Habis: 0</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" onclick="bukaKalkulator()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">🧮 Kalkulator</button>
+            <button type="button" onclick="downloadTemplateCsv()" class="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">📄 Template</button>
+            <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">
+              📥 Import <input type="file" accept=".csv" onchange="importProdukCsv(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="exportProdukCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">📤 Export</button>
+            <button type="button" onclick="toggleFormProduk(true)" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-3.5 py-2 rounded-xl shadow-sm">+ Produk</button>
+          </div>
+        </div>
+
+        <!-- BAR FILTER, PENCARIAN & TAMBAH KATEGORI -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input type="text" id="prdSearch" oninput="renderProdukGrid()" placeholder="Cari nama / barcode..." class="flex-1 min-w-[180px] bg-white border rounded-xl px-3 py-2 outline-none" />
+          <select id="prdFilterKategori" onchange="renderProdukGrid()" class="bg-white border rounded-xl px-3 py-2 font-semibold outline-none">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select id="prdFilterStok" onchange="renderProdukGrid()" class="bg-white border rounded-xl px-3 py-2 font-semibold outline-none">
+            <option value="">Semua Stok</option>
+            <option value="aman">Stok Aman (&gt;5)</option>
+            <option value="menipis">Menipis (1-5)</option>
+            <option value="habis">Habis (0)</option>
+          </select>
+          <div class="flex items-center gap-1">
+            <input type="text" id="katBaruInput" placeholder="+ Kategori baru" class="w-32 bg-white border rounded-xl px-3 py-2 outline-none" />
+            <button type="button" onclick="tambahKategoriBaru()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl">Simpan</button>
+          </div>
+        </div>
+
+        <!-- FORM TAMBAH / EDIT PRODUK (BISA KASIR & OWNER) -->
+        <form id="formProdukBox" onsubmit="submitBarang(event)" class="hidden bg-white p-4 rounded-2xl border shadow-sm space-y-3 text-xs">
+          <div class="flex justify-between items-center">
+            <h3 id="formProdukTitle" class="font-extrabold text-teal-800">Tambah Produk Baru</h3>
+            <button type="button" onclick="toggleFormProduk(false)" class="text-slate-400 font-bold text-sm">✕</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input type="text" id="prdId" placeholder="ID Barang (otomatis jika kosong)" class="border rounded-xl px-3 py-2" />
+            <input type="text" id="prdNama" required placeholder="Nama Barang *" class="col-span-2 border rounded-xl px-3 py-2" />
+            <select id="prdKategori" class="border rounded-xl px-3 py-2 bg-white"></select>
+            <input type="text" id="prdSatuan" value="pcs" placeholder="Satuan (pcs/rim)" class="border rounded-xl px-3 py-2" />
+            <input type="number" id="prdModal" required placeholder="Harga Modal *" class="border rounded-xl px-3 py-2" />
+            <input type="number" id="prdJual" required placeholder="Harga Jual *" class="border rounded-xl px-3 py-2" />
+            <input type="number" id="prdHargaKhusus" value="0" placeholder="Harga Khusus" class="border rounded-xl px-3 py-2" />
+            <input type="text" id="prdBarcode" placeholder="Barcode (opsional)" class="border rounded-xl px-3 py-2" />
+            <input type="number" id="prdStok" required placeholder="Stok *" class="border rounded-xl px-3 py-2" />
+            <input type="text" id="prdGambar" placeholder="URL Gambar (opsional)" class="col-span-2 sm:col-span-5 border rounded-xl px-3 py-2" />
+          </div>
+          <div class="flex justify-end gap-2">
+            <button type="button" onclick="toggleFormProduk(false)" class="bg-slate-100 text-slate-600 font-bold px-4 py-2 rounded-xl">Batal</button>
+            <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-5 py-2 rounded-xl">Simpan Produk</button>
+          </div>
+        </form>
+
+        <!-- GRID KARTU PRODUK -->
+        <div id="produkGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- VIEW SUPPLIER (OWNER) -->
+      <div id="viewSupplier" class="hidden owner-only space-y-4">
+        <h2 class="text-lg font-extrabold">Daftar Supplier</h2>
+        <form onsubmit="submitSupplier(event)" class="bg-white p-4 rounded-2xl border shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <input type="text" id="supNama" required placeholder="Nama Supplier" class="border rounded-xl px-3 py-2" />
+          <input type="text" id="supKontak" placeholder="Kontak / WA" class="border rounded-xl px-3 py-2" />
+          <input type="text" id="supAlamat" placeholder="Alamat" class="border rounded-xl px-3 py-2" />
+          <button type="submit" class="bg-teal-700 text-white font-bold rounded-xl py-2">+ Tambah Supplier</button>
+        </form>
+        <div class="bg-white rounded-2xl border overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b">
+              <tr><th class="p-3">Nama</th><th class="p-3">Kontak</th><th class="p-3">Alamat</th><th class="p-3 text-center">Aksi</th></tr>
+            </thead>
+            <tbody id="supplierBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW MEMBER -->
+      <div id="viewPelanggan" class="hidden space-y-4">
+        <h2 class="text-lg font-extrabold">Pelanggan & Poin Loyalty</h2>
+        <form onsubmit="submitPelanggan(event)" class="bg-white p-4 rounded-2xl border shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <input type="text" id="pelNama" required placeholder="Nama Member" class="border rounded-xl px-3 py-2" />
+          <input type="text" id="pelHp" required placeholder="No. HP / WA" class="border rounded-xl px-3 py-2" />
+          <input type="number" id="pelBelanja" value="100000" placeholder="Belanja Awal" class="border rounded-xl px-3 py-2" />
+          <button type="submit" class="bg-teal-700 text-white font-bold rounded-xl py-2">+ Daftar Member</button>
+        </form>
+        <div class="bg-white rounded-2xl border overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b">
+              <tr><th class="p-3">Nama</th><th class="p-3">No. HP</th><th class="p-3">Poin</th><th class="p-3">Total Belanja</th></tr>
+            </thead>
+            <tbody id="pelangganBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW HUTANG -->
+      <div id="viewHutang" class="hidden space-y-4">
+        <h2 class="text-lg font-extrabold">Hutang Customer</h2>
+        <form onsubmit="submitHutang(event)" class="bg-white p-4 rounded-2xl border shadow-sm grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <input type="text" id="htgNama" required placeholder="Nama Customer" class="border rounded-xl px-3 py-2" />
+          <input type="text" id="htgWa" required placeholder="No. WA" class="border rounded-xl px-3 py-2" />
+          <input type="number" id="htgNom" required placeholder="Nominal Hutang" class="border rounded-xl px-3 py-2" />
+          <button type="submit" class="bg-teal-700 text-white font-bold rounded-xl py-2">+ Catat Hutang</button>
+        </form>
+        <div class="bg-white rounded-2xl border overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b">
+              <tr><th class="p-3">Tanggal</th><th class="p-3">Nama</th><th class="p-3">Sisa</th><th class="p-3">Status</th><th class="p-3">Aksi</th></tr>
+            </thead>
+            <tbody id="hutangBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW RIWAYAT & SALDO -->
+      <div id="viewRiwayat" class="hidden space-y-4">
+        <div class="owner-only grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-900 text-white rounded-2xl p-4"><p class="text-[11px] text-slate-300">Total Saldo Akun</p><p id="topTotalSaldo" class="text-xl font-extrabold text-amber-400">Rp 0</p></div>
+          <div class="bg-white border rounded-2xl p-4"><p class="text-[11px] text-slate-500">Modal Barang</p><p id="topModalStok" class="text-xl font-extrabold text-teal-700">Rp 0</p></div>
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4"><p class="text-[11px] text-rose-700">Hutang Customer</p><p id="topTotalHutang" class="text-xl font-extrabold text-rose-700">Rp 0</p></div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4"><p class="text-[11px] text-emerald-700">Pendapatan Fee</p><p id="topFeeSemua" class="text-xl font-extrabold text-emerald-800">Rp 0</p></div>
+        </div>
+        <div id="saldoGrid" class="owner-only grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+
+        <!-- SETTING SALDO AWAL & MUTASI (OWNER) -->
+        <div class="owner-only grid grid-cols-1 md:grid-cols-2 gap-3">
+          <form onsubmit="simpanSaldoAwal(event)" class="bg-white border rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+            <h3 class="font-extrabold text-teal-800">⚙️ Atur Saldo Awal Akun</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="saAkun" class="border rounded-xl px-3 py-2 bg-white font-semibold">
+                <option value="Cash">Cash</option><option value="BRI">BRI</option><option value="BSI">BSI</option>
+                <option value="Nobu">Nobu</option><option value="DANA">DANA</option><option value="Sidiva">Sidiva</option>
+                <option value="MP Store">MP Store</option><option value="Simpel">Simpel</option><option value="Digipos">Digipos</option>
+                <option value="Lainnya">Lainnya</option>
+              </select>
+              <input type="number" id="saNominal" required placeholder="Saldo Awal (Rp)" class="border rounded-xl px-3 py-2 font-bold" />
+            </div>
+            <button type="submit" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-2 rounded-xl">Simpan Saldo Awal</button>
+          </form>
+
+          <form onsubmit="simpanMutasi(event)" class="bg-white border rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+            <h3 class="font-extrabold text-amber-700">🔄 Mutasi / Pindah Saldo</h3>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="mtDari" class="border rounded-xl px-2 py-2 bg-white font-semibold">
+                <option value="Cash">Dari: Cash</option><option value="BRI">Dari: BRI</option><option value="BSI">Dari: BSI</option>
+                <option value="Nobu">Dari: Nobu</option><option value="DANA">Dari: DANA</option><option value="Sidiva">Dari: Sidiva</option>
+              </select>
+              <select id="mtKe" class="border rounded-xl px-2 py-2 bg-white font-semibold">
+                <option value="BRI">Ke: BRI</option><option value="Cash">Ke: Cash</option><option value="BSI">Ke: BSI</option>
+                <option value="Nobu">Ke: Nobu</option><option value="DANA">Ke: DANA</option><option value="Sidiva">Ke: Sidiva</option>
+              </select>
+              <input type="number" id="mtNominal" required min="1" placeholder="Nominal" class="border rounded-xl px-2 py-2 font-bold" />
+            </div>
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-2 rounded-xl">Proses Mutasi</button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border overflow-x-auto shadow-sm">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-50 border-b">
+              <tr><th class="p-3">ID</th><th class="p-3">Tanggal</th><th class="p-3">Item</th><th class="p-3">Total</th><th class="p-3">Akun</th></tr>
+            </thead>
+            <tbody id="riwayatTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- VIEW PENGATURAN (OWNER) -->
+      <div id="viewPengaturan" class="hidden owner-only space-y-4 max-w-2xl">
+        <h2 class="text-lg font-extrabold">Pengaturan Toko & Sistem</h2>
+        <form onsubmit="simpanSettings(event)" class="bg-white p-5 rounded-2xl border shadow-sm space-y-3 text-xs">
+          <input type="text" id="setNama" placeholder="Nama Toko" class="w-full border rounded-xl px-3 py-2" />
+          <input type="text" id="setAlamat" placeholder="Alamat Toko" class="w-full border rounded-xl px-3 py-2" />
+          <input type="text" id="setOngkir" placeholder="Ongkir Area Jauh (Rp)" class="w-full border rounded-xl px-3 py-2" />
+          <button type="submit" class="bg-teal-700 text-white font-bold px-6 py-2.5 rounded-xl">Simpan Pengaturan</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const rp = n => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+    const show = id => $(id).classList.remove('hidden');
+    const hide = id => $(id).classList.add('hidden');
+
+    let custState = { barangList: [], codOngkirJauh: 5000, codBiaya: 0 };
+    let custCart = [];
+    let staffState = { barangList: [], trxList: [], codList: [], supplierList: [], pelangganList: [], hutangList: [], saldoList: [], settings: {} };
+    let staffCart = [];
+    let currentRole = null;
+    let activeSvcMode = 'Pulsa';
+    let customKategoriList = ['Umum', 'ROBOT', 'ATK'];
+
+    function toast(msg, err = false) {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'fixed top-4 right-4 z-[100] shadow-lg max-w-xs rounded-xl px-4 py-3 text-xs font-bold ' + (err ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white');
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+
+    async function apiCall(action, payload = {}) {
+      const res = await fetch(`api.php?action=${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Terjadi kesalahan server');
+      return data;
+    }
+
+    setInterval(() => {
+      const n = new Date();
+      $('liveJam').textContent = n.toLocaleTimeString('id-ID', { hour12: false }).replace(/\./g, ':');
+      $('liveTgl').textContent = n.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }, 1000);
+
+    // LAYANAN KONTER
+    function setModeLayanan(mode) {
+      activeSvcMode = mode;
+      document.querySelectorAll('.svc-btn').forEach(b => {
+        b.className = b.textContent === mode
+          ? 'svc-btn bg-teal-700 text-white px-3 py-1.5 rounded-xl font-bold'
+          : 'svc-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-xl font-bold';
+      });
+    }
+
+    function tambahLayanan(e) {
+      e.preventDefault();
+      const ket = $('svcKet').value.trim();
+      const modal = Number($('svcModal').value) || 0;
+      const jual = Number($('svcJual').value) || 0;
+      if (!ket) return;
+      staffCart.push({
+        idBarang: '',
+        nama: `[${activeSvcMode}] ${ket}`,
+        hargaModal: modal,
+        hargaJual: jual,
+        qty: 1
+      });
+      e.target.reset();
+      renderStaffCart();
+      toast('Layanan ditambahkan ke keranjang');
+    }
+
+    // PELANGGAN
+    async function loadCatalog() {
+      try {
+        custState = await apiCall('getCustomerCatalog');
+        $('custStoreName').textContent = custState.tokoNama;
+        $('custStoreAlamat').textContent = custState.tokoAlamat;
+        renderCustCatalog();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    function renderCustCatalog() {
+      const q = ($('custSearch').value || '').toLowerCase();
+      const list = (custState.barangList || []).filter(b => !q || b.nama.toLowerCase().includes(q));
+      $('custCatalogGrid').innerHTML = list.map(b => `
+        <button onclick="addCustCart('${b.id}')" ${b.stok <= 0 ? 'disabled' : ''} class="bg-white border rounded-2xl overflow-hidden text-left shadow-sm hover:border-teal-600 disabled:opacity-50 flex flex-col">
+          <div class="relative h-28 bg-slate-100 w-full flex items-center justify-center text-slate-400 text-xs font-bold">
+            ${b.gambar ? `<img src="${b.gambar}" class="w-full h-full object-cover" />` : '<span>No Image</span>'}
+            <span class="absolute top-2 left-2 text-[9px] bg-slate-900/70 text-white px-2 py-0.5 rounded-full">${b.kategori || 'Umum'}</span>
+            <span class="absolute top-2 right-2 text-[10px] text-white px-2 py-0.5 rounded-full ${b.stok <= 0 ? 'bg-rose-600' : b.stok <= 5 ? 'bg-amber-500' : 'bg-emerald-600'}">Stok ${b.stok} ${b.satuan || 'pcs'}</span>
+          </div>
+          <div class="p-3">
+            <p class="font-bold text-xs line-clamp-2">${b.nama}</p>
+            <div class="mt-2 flex justify-between items-center">
+              <span class="text-sm font-extrabold text-teal-700">${rp(b.hargaJual)}</span>
+              <span class="text-[10px] font-bold bg-teal-50 text-teal-700 px-2 py-0.5 rounded-lg">+ Beli</span>
+            </div>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    function addCustCart(id) {
+      const b = custState.barangList.find(x => x.id === id);
+      if (!b) return;
+      const ex = custCart.find(x => x.idBarang === id);
+      if (ex) ex.qty++;
+      else custCart.push({ idBarang: b.id, nama: b.nama, hargaJual: Number(b.hargaJual), qty: 1 });
+      $('custCartBadge').textContent = custCart.reduce((s, c) => s + c.qty, 0);
+      toast(`${b.nama} masuk keranjang`);
+    }
+
+    function openCustCart() {
+      renderCustCart();
+      show('custCartModal');
+    }
+
+    function renderCustCart() {
+      $('custCartItems').innerHTML = custCart.map((c, i) => `
+        <div class="py-2 flex justify-between">
+          <span><strong>${c.nama}</strong> (${c.qty}x)</span>
+          <span>${rp(c.hargaJual * c.qty)} <button onclick="custCart.splice(${i},1); renderCustCart();" class="text-rose-600 ml-2 font-bold">✕</button></span>
+        </div>
+      `).join('') || '<p class="text-center text-slate-400 py-4">Keranjang kosong</p>';
+      const sub = custCart.reduce((s, c) => s + c.hargaJual * c.qty, 0);
+      const ongkir = $('custZona').value === 'jauh' ? custState.codOngkirJauh : 0;
+      $('custGrandTotal').textContent = rp(sub + ongkir + custState.codBiaya);
+    }
+
+    async function submitCodOrder() {
+      try {
+        const res = await apiCall('createCodOrder', {
+          items: custCart,
+          namaCustomer: $('custNama').value,
+          waCustomer: $('custWa').value,
+          alamat: $('custAlamat').value,
+          zonaPengiriman: $('custZona').value
+        });
+        toast(`COD berhasil! Menunggu ACC Kasir/Owner (${res.id})`);
+        custCart = [];
+        $('custCartBadge').textContent = '0';
+        hide('custCartModal');
+        loadCatalog();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function cekPoinMember() {
+      const wa = prompt('Masukkan No. WhatsApp Member:');
+      if (!wa) return;
+      try {
+        const res = await apiCall('cekPoinMember', { wa });
+        alert(res.found ? `Member: ${res.nama}\nPoin: ${res.poin} (${rp(res.nilaiRupiah)})` : res.pesan);
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    // AUTH & STAF
+    async function submitPin(e) {
+      e.preventDefault();
+      try {
+        const res = await apiCall('verifyPin', { pin: $('pinInput').value });
+        if (!res.valid) return show('pinError');
+        currentRole = res.role;
+        $('roleBadge').textContent = currentRole.toUpperCase();
+        document.querySelectorAll('.owner-only').forEach(el => el.classList.toggle('hidden', currentRole !== 'owner'));
+        hide('pinError');
+        hide('pinOverlay');
+        hide('customerApp');
+        show('staffApp');
+        $('pinInput').value = '';
+        showView('kasir');
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    function logout() {
+      currentRole = null;
+      hide('staffApp');
+      show('customerApp');
+      loadCatalog();
+    }
+
+    function showView(v) {
+      ['kasir', 'cod', 'produk', 'supplier', 'pelanggan', 'hutang', 'riwayat', 'pengaturan'].forEach(x => {
+        const el = $('view' + x.charAt(0).toUpperCase() + x.slice(1));
+        if (el) el.classList.toggle('hidden', x !== v);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.className = b.dataset.nav === v
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold bg-teal-50 text-teal-800'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-slate-600';
+        if ((b.dataset.nav === 'supplier' || b.dataset.nav === 'pengaturan') && currentRole !== 'owner') {
+          b.classList.add('hidden');
+        }
+      });
+    }
+
+    async function loadDashboard() {
+      try {
+        staffState = await apiCall('getDashboardData');
+        $('topOmzet').textContent = rp(staffState.omzetHariIni);
+        $('topTrx').textContent = staffState.trxHariIni;
+        $('topFee').textContent = rp(staffState.feeHariIni);
+        $('topTotalSaldo').textContent = rp(staffState.totalSaldo);
+        $('topModalStok').textContent = rp(staffState.totalModalStok);
+        $('topTotalHutang').textContent = rp(staffState.totalHutangAktif);
+        $('topFeeSemua').textContent = rp(staffState.totalFeeSemua);
+
+        $('saldoGrid').innerHTML = (staffState.saldoList || []).map(s => `
+          <div class="bg-white border rounded-xl p-3">
+            <p class="text-[10px] font-bold text-slate-500">${s.akun}</p>
+            <p class="text-sm font-extrabold">${rp(s.saldo)}</p>
+          </div>
+        `).join('');
+
+        $('kasirCatalog').innerHTML = (staffState.barangList || []).map(b => `
+          <button onclick="addStaffCart('${b.id}')" ${b.stok <= 0 ? 'disabled' : ''} class="bg-white border rounded-2xl p-3 text-left shadow-sm hover:border-teal-600 disabled:opacity-50">
+            <p class="font-bold text-xs line-clamp-1">${b.nama}</p>
+            <p class="text-[10px] text-slate-500">Stok: ${b.stok}</p>
+            <p class="text-sm font-extrabold text-teal-700">${rp(b.hargaJual)}</p>
+          </button>
+        `).join('');
+
+        syncKategoriOptions();
+        renderProdukGrid();
+
+        $('codList').innerHTML = (staffState.codList || []).map(c => `
+          <div class="bg-white border rounded-2xl p-4 shadow-sm space-y-2 text-xs">
+            <div class="flex justify-between">
+              <div>
+                <span class="font-extrabold">${c.id}</span> • <span class="font-bold text-teal-700">${c.status}</span>
+                <p class="font-bold mt-1">${c.namaCustomer} (${c.waCustomer})</p>
+                <p class="text-slate-500">${c.alamat}</p>
+              </div>
+              <p class="text-sm font-extrabold text-teal-800">${rp(c.totalBayar)}</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${c.status.includes('Menunggu') ? `<button onclick="accCod('${c.id}', 'Di-ACC / Diproses ${currentRole.toUpperCase()}')" class="bg-teal-700 text-white font-bold px-3 py-1.5 rounded-lg">✓ ACC / Setujui</button>` : ''}
+              ${c.status.includes('Diproses') ? `<button onclick="accCod('${c.id}', 'Selesai')" class="bg-emerald-600 text-white font-bold px-3 py-1.5 rounded-lg">★ Selesai & Masuk Cash</button>` : ''}
+              ${c.status !== 'Selesai' && !c.status.includes('Ditolak') ? `<button onclick="tolakCod('${c.id}')" class="bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg">✕ Tolak</button>` : ''}
+            </div>
+          </div>
+        `).join('') || '<p class="text-xs text-slate-400">Belum ada pesanan COD.</p>';
+
+        $('supplierBody').innerHTML = (staffState.supplierList || []).map(s => `
+          <tr>
+            <td class="p-3 font-bold">${s.nama}</td>
+            <td class="p-3">${s.kontak}</td>
+            <td class="p-3">${s.alamat}</td>
+            <td class="p-3 text-center"><button onclick="delSup('${s.id}')" class="text-rose-600 font-bold">Hapus</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada supplier.</td></tr>';
+
+        $('pelangganBody').innerHTML = (staffState.pelangganList || []).map(p => `
+          <tr>
+            <td class="p-3 font-bold">${p.nama}</td>
+            <td class="p-3">${p.hp}</td>
+            <td class="p-3 font-bold text-amber-600">${p.poin}</td>
+            <td class="p-3">${rp(p.totalBelanja)}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada member.</td></tr>';
+
+        $('hutangBody').innerHTML = (staffState.hutangList || []).map(h => `
+          <tr>
+            <td class="p-3">${h.tanggal}</td>
+            <td class="p-3 font-bold">${h.nama}</td>
+            <td class="p-3 font-bold text-rose-600">${rp(h.sisa)}</td>
+            <td class="p-3">${h.status}</td>
+            <td class="p-3">${h.sisa > 0 ? `<button onclick="bayarHtg('${h.id}', ${h.sisa})" class="bg-teal-700 text-white px-2.5 py-1 rounded-lg font-bold">Bayar</button>` : '-'}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada hutang.</td></tr>';
+
+        $('riwayatTableBody').innerHTML = (staffState.trxList || []).map(t => `
+          <tr>
+            <td class="p-3 font-bold">${t.id}</td>
+            <td class="p-3">${t.tanggal} ${t.jam}</td>
+            <td class="p-3">${t.nama}</td>
+            <td class="p-3 font-bold">${rp(t.totalJual)}</td>
+            <td class="p-3">${t.akunMasuk}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada transaksi.</td></tr>';
+
+        $('setNama').value = staffState.settings.tokoNama || '';
+        $('setAlamat').value = staffState.settings.tokoAlamat || '';
+        $('setOngkir').value = staffState.settings.codOngkirJauh || 5000;
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    // COD
+    async function accCod(id, status) {
+      try {
+        await apiCall('updateCodStatus', { id, status, role: currentRole });
+        toast('Status COD diperbarui!');
+        loadDashboard();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    async function tolakCod(id) {
+      const alasan = prompt('Alasan penolakan:');
+      if (!alasan) return;
+      accCod(id, 'Ditolak / Dibatalkan');
+    }
+
+    // KASIR
+    function addStaffCart(id) {
+      const b = staffState.barangList.find(x => x.id === id);
+      if (!b) return;
+      const ex = staffCart.find(x => x.idBarang === id);
+      if (ex) ex.qty++;
+      else {
+        staffCart.push({
+          idBarang: b.id,
+          nama: b.nama,
+          hargaModal: Number(b.hargaModal),
+          hargaJual: Number(b.hargaJual),
+          qty: 1
+        });
+      }
+      renderStaffCart();
+    }
+
+    function renderStaffCart() {
+      $('staffCartItems').innerHTML = staffCart.map((c, i) => `
+        <div class="py-2 flex justify-between">
+          <span>${c.nama} (${c.qty}x)</span>
+          <span>${rp(c.hargaJual * c.qty)} <button onclick="staffCart.splice(${i},1); renderStaffCart();" class="text-rose-600 ml-1">✕</button></span>
+        </div>
+      `).join('') || '<p class="text-center text-slate-400 py-4">Keranjang kosong</p>';
+      const sub = staffCart.reduce((s, c) => s + c.hargaJual * c.qty, 0);
+      $('staffTotal').textContent = rp(Math.max(0, sub - (Number($('staffDiskon').value) || 0)));
+    }
+
+    async function submitKasir() {
+      try {
+        const r = await apiCall('saveTransaksi', {
+          items: staffCart,
+          diskon: Number($('staffDiskon').value) || 0,
+          akunMasuk: $('staffAkun').value,
+          role: currentRole
+        });
+        toast(`Transaksi ${r.id} tersimpan!`);
+        staffCart = [];
+        $('staffDiskon').value = 0;
+        renderStaffCart();
+        loadDashboard();
+      } catch (e) {
+        toast(e.message, true);
+      }
+    }
+
+    // PRODUK & KATEGORI
+    function syncKategoriOptions() {
+      const dariBarang = (staffState.barangList || []).map(b => b.kategori).filter(Boolean);
+      const semua = [...new Set([...customKategoriList, ...dariBarang])];
+      $('prdFilterKategori').innerHTML = '<option value="">Semua Kategori</option>' + semua.map(k => `<option value="${k}">${k}</option>`).join('');
+      $('prdKategori').innerHTML = semua.map(k => `<option value="${k}">${k}</option>`).join('');
+    }
+
+    function tambahKategoriBaru() {
+      const val = ($('katBaruInput').value || '').trim();
+      if (!val) return toast('Ketik nama kategori dulu', true);
+      if (!customKategoriList.includes(val)) customKategoriList.push(val);
+      $('katBaruInput').value = '';
+      syncKategoriOptions();
+      $('prdKategori').value = val;
+      toast(`Kategori "${val}" ditambahkan`);
+    }
+
+    function toggleFormProduk(showForm, editData = null) {
+      $('formProdukBox').classList.toggle('hidden', !showForm);
+      if (showForm && !editData) {
+        $('formProdukTitle').textContent = 'Tambah Produk Baru';
+        $('formProdukBox').reset();
+        $('prdId').value = '';
+        $('prdSatuan').value = 'pcs';
+        $('prdHargaKhusus').value = '0';
+      }
+    }
+
+    function renderProdukGrid() {
+      const listAll = staffState.barangList || [];
+      const menipis = listAll.filter(b => Number(b.stok) > 0 && Number(b.stok) <= 5).length;
+      const habis = listAll.filter(b => Number(b.stok) <= 0).length;
+      $('badgeTotalProduk').textContent = `Total: ${listAll.length}`;
+      $('badgeMenipis').textContent = `Menipis: ${menipis}`;
+      $('badgeHabis').textContent = `Habis: ${habis}`;
+
+      const q = ($('prdSearch').value || '').toLowerCase();
+      const kat = $('prdFilterKategori').value;
+      const stk = $('prdFilterStok').value;
+
+      const filtered = listAll.filter(b => {
+        const matchQ = !q || b.nama.toLowerCase().includes(q) || (b.barcode || '').toLowerCase().includes(q);
+        const matchK = !kat || (b.kategori || 'Umum') === kat;
+        const nStok = Number(b.stok);
+        const matchS = !stk || (stk === 'aman' && nStok > 5) || (stk === 'menipis' && nStok > 0 && nStok <= 5) || (stk === 'habis' && nStok <= 0);
+        return matchQ && matchK && matchS;
+      });
+
+      $('produkGrid').innerHTML = filtered.map(b => {
+        const badgeCls = b.stok <= 0 ? 'bg-rose-600' : b.stok <= 5 ? 'bg-amber-500' : 'bg-emerald-600';
+        return `
+          <div class="bg-white border rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
+            <div class="relative h-28 bg-slate-200 flex items-center justify-center text-slate-500 text-xs font-bold">
+              ${b.gambar ? `<img src="${b.gambar}" class="w-full h-full object-cover" />` : 'No Image'}
+              <span class="absolute top-2 left-2 text-[9px] bg-slate-900/75 text-white px-2 py-0.5 rounded-full font-bold">${b.kategori || 'Umum'}</span>
+              <span class="absolute top-2 right-2 text-[10px] text-white px-2 py-0.5 rounded-full font-bold ${badgeCls}">${b.stok} ${b.satuan || 'pcs'}</span>
+            </div>
+            <div class="p-3 space-y-2 flex-1 flex flex-col justify-between">
+              <div>
+                <p class="font-extrabold text-xs line-clamp-2">${b.nama}</p>
+                <div class="flex justify-between items-center mt-1.5">
+                  <span class="text-sm font-extrabold text-teal-700">${rp(b.hargaJual)}</span>
+                  <span class="text-[10px] text-slate-400 font-semibold">Modal: ${rp(b.hargaModal)}</span>
+                </div>
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <button onclick='editBarang(${JSON.stringify(b)})' class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold py-1.5 rounded-lg">Edit</button>
+                ${currentRole === 'owner' ? `<button onclick="deleteBarang('${b.id}')" class="flex-1 bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold py-1.5 rounded-lg">Hapus</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="col-span-full text-center text-xs text-slate-400 py-8">Tidak ada produk yang cocok.</p>';
+    }
+
+    function editBarang(b) {
+      toggleFormProduk(true, b);
+      $('formProdukTitle').textContent = 'Edit Produk';
+      $('prdId').value = b.id || '';
+      $('prdNama').value = b.nama || '';
+      $('prdKategori').value = b.kategori || 'Umum';
+      $('prdSatuan').value = b.satuan || 'pcs';
+      $('prdModal').value = b.hargaModal || 0;
+      $('prdJual').value = b.hargaJual || 0;
+      $('prdHargaKhusus').value = b.hargaKhusus || 0;
+      $('prdBarcode').value = b.barcode || '';
+      $('prdStok').value = b.stok || 0;
+      $('prdGambar').value = b.gambar || '';
+      showView('produk');
+    }
+
+    async function submitBarang(e) {
+      e.preventDefault();
+      try {
+        await apiCall('saveBarang', {
+          id: $('prdId').value.trim(),
+          nama: $('prdNama').value.trim(),
+          kategori: $('prdKategori').value,
+          satuan: $('prdSatuan').value.trim() || 'pcs',
+          hargaModal: Number($('prdModal').value) || 0,
+          hargaJual: Number($('prdJual').value) || 0,
+          hargaKhusus: Number($('prdHargaKhusus').value) || 0,
+          barcode: $('prdBarcode').value.trim(),
+          stok: Number($('prdStok').value) || 0,
+          gambar: $('prdGambar').value.trim()
+        });
+        toast('Produk tersimpan!');
+        toggleFormProduk(false);
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    async function deleteBarang(id) {
+      if (!confirm('Hapus produk?')) return;
+      await apiCall('deleteBarang', { id });
+      loadDashboard();
+    }
+
+    function bukaKalkulator() {
+      show('kalkulatorModal');
+      hitungKalkulator();
+    }
+
+    function hitungKalkulator() {
+      const m = Number($('kalModal').value) || 0;
+      const pct = Number($('kalMargin').value) || 0;
+      $('kalHasil').textContent = rp(Math.round(m + (m * pct / 100)));
+    }
+
+    // DOWNLOAD MENTAHAN / TEMPLATE EXCEL (CSV)
+    function downloadTemplateCsv() {
+      const headers = [
+        'id barang', 'nama barang', 'kategori', 'satuan',
+        'harga modal', 'harga jual', 'harga khusus', 'barcode', 'stok', 'gambar'
+      ];
+      const contoh1 = ['BRG-001', 'Buku Tulis Sinar Dunia 38', 'ATK', 'pcs', '3000', '4500', '4000', '8991234567890', '50', ''];
+      const contoh2 = ['', 'Pulpen Standard AE7', 'ATK', 'pcs', '1500', '2500', '2000', '', '100', ''];
+
+      const csvContent = [
+        headers.join(','),
+        contoh1.join(','),
+        contoh2.join(',')
+      ].join('\n');
+
+      const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'template-produk-ramadhan-center.csv';
+      a.click();
+      toast('Template Excel (CSV) berhasil diunduh!');
+    }
+
+    // EXPORT SEMUA DATA PRODUK SESUAI FORMAT TEMPLATE
+    function exportProdukCsv() {
+      const rows = [[
+        'id barang', 'nama barang', 'kategori', 'satuan',
+        'harga modal', 'harga jual', 'harga khusus', 'barcode', 'stok', 'gambar'
+      ]];
+      (staffState.barangList || []).forEach(b => {
+        rows.push([
+          b.id || '',
+          `"${(b.nama || '').replace(/"/g, '""')}"`,
+          `"${(b.kategori || 'Umum').replace(/"/g, '""')}"`,
+          b.satuan || 'pcs',
+          b.hargaModal || 0,
+          b.hargaJual || 0,
+          b.hargaKhusus || 0,
+          b.barcode || '',
+          b.stok || 0,
+          `"${(b.gambar || '').replace(/"/g, '""')}"`
+        ]);
+      });
+      const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'data-produk-ramadhan-center.csv';
+      a.click();
+    }
+
+    // IMPORT DATA PRODUK DARI FILE CSV (MENDUKUNG ',' MAUPUN ';')
+    async function importProdukCsv(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).slice(1).filter(l => l.trim());
+      if (!lines.length) {
+        e.target.value = '';
+        return toast('File kosong atau hanya berisi header!', true);
+      }
+
+      const delim = lines[0].includes(';') ? ';' : ',';
+      let ok = 0;
+
+      for (const line of lines) {
+        const cols = line.split(delim).map(c => c.replace(/^"|"$/g, '').trim());
+        if (cols.length >= 6 && cols[1]) {
+          await apiCall('saveBarang', {
+            id: cols[0] || '',
+            nama: cols[1],
+            kategori: cols[2] || 'Umum',
+            satuan: cols[3] || 'pcs',
+            hargaModal: Number(cols[4]) || 0,
+            hargaJual: Number(cols[5]) || 0,
+            hargaKhusus: Number(cols[6]) || 0,
+            barcode: cols[7] || '',
+            stok: Number(cols[8]) || 0,
+            gambar: cols[9] || ''
+          });
+          ok++;
+        }
+      }
+      e.target.value = '';
+      toast(`${ok} produk berhasil diimport!`);
+      loadDashboard();
+    }
+
+    // SUPPLIER, MEMBER, HUTANG, SALDO, SETTINGS
+    async function submitSupplier(e) {
+      e.preventDefault();
+      await apiCall('saveSupplier', { nama: $('supNama').value, kontak: $('supKontak').value, alamat: $('supAlamat').value });
+      e.target.reset();
+      loadDashboard();
+    }
+
+    async function delSup(id) {
+      if (!confirm('Hapus supplier?')) return;
+      await apiCall('deleteSupplier', { id });
+      loadDashboard();
+    }
+
+    async function submitPelanggan(e) {
+      e.preventDefault();
+      await apiCall('savePelanggan', { nama: $('pelNama').value, hp: $('pelHp').value, totalBelanjaAwal: $('pelBelanja').value });
+      e.target.reset();
+      loadDashboard();
+    }
+
+    async function submitHutang(e) {
+      e.preventDefault();
+      await apiCall('saveHutang', { nama: $('htgNama').value, wa: $('htgWa').value, nominal: $('htgNom').value });
+      e.target.reset();
+      loadDashboard();
+    }
+
+    async function bayarHtg(id, sisa) {
+      const b = prompt('Nominal bayar:', sisa);
+      if (!b) return;
+      await apiCall('bayarHutang', { id, nominal: b });
+      loadDashboard();
+    }
+
+    async function simpanSaldoAwal(e) {
+      e.preventDefault();
+      try {
+        await apiCall('saveSaldoAwal', {
+          akun: $('saAkun').value,
+          saldoAwal: Number($('saNominal').value) || 0
+        });
+        toast('Saldo awal diperbarui!');
+        e.target.reset();
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    async function simpanMutasi(e) {
+      e.preventDefault();
+      try {
+        await apiCall('saveMutasi', {
+          dariAkun: $('mtDari').value,
+          keAkun: $('mtKe').value,
+          nominal: Number($('mtNominal').value) || 0
+        });
+        toast('Mutasi saldo berhasil!');
+        e.target.reset();
+        loadDashboard();
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+
+    async function simpanSettings(e) {
+      e.preventDefault();
+      await apiCall('saveSettings', {
+        tokoNama: $('setNama').value,
+        tokoAlamat: $('setAlamat').value,
+        codOngkirJauh: $('setOngkir').value
+      });
+      toast('Pengaturan tersimpan!');
+      loadDashboard();
+    }
+
+    loadCatalog();
+  </script>
+</body>
+</html>
